@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.carrental.mapper.InsuranceMapper">
+
+    <resultMap id="BaseResultMap" type="Insurance">
+        <id     column="id"              property="id"/>
+        <result column="car_id"          property="carId"/>
+        <result column="insurance_type"  property="insuranceType"/>
+        <result column="company"         property="company"/>
+        <result column="policy_no"       property="policyNo"/>
+        <result column="amount"          property="amount"/>
+        <result column="start_date"      property="startDate"/>
+        <result column="end_date"        property="endDate"/>
+        <result column="status"          property="status"/>
+        <result column="remind_days"     property="remindDays"/>
+        <result column="remark"          property="remark"/>
+        <result column="created_at"      property="createdAt"/>
+        <result column="updated_at"      property="updatedAt"/>
+        <association property="car" javaType="Car">
+            <id     column="c_id"    property="id"/>
+            <result column="c_no"    property="carNo"/>
+            <result column="c_brand" property="brand"/>
+            <result column="c_model" property="model"/>
+        </association>
+    </resultMap>
+
+    <sql id="SelectWithCar">
+        SELECT i.*, c.id AS c_id, c.car_no AS c_no, c.brand AS c_brand, c.model AS c_model
+        FROM t_insurance i LEFT JOIN t_car c ON i.car_id = c.id
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        <include refid="SelectWithCar"/> WHERE i.id = #{id}
+    </select>
+
+    <select id="selectByCar" resultMap="BaseResultMap">
+        <include refid="SelectWithCar"/> WHERE i.car_id = #{carId} ORDER BY i.end_date DESC
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        <include refid="SelectWithCar"/>
+        <where>
+            <if test="carId  != null">AND i.car_id = #{carId}</if>
+            <if test="status != null">AND i.status = #{status}</if>
+        </where>
+        ORDER BY i.end_date ASC
+    </select>
+
+    <select id="selectExpiringSoon" resultMap="BaseResultMap">
+        <include refid="SelectWithCar"/>
+        WHERE i.status = 1 AND i.end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+        ORDER BY i.end_date ASC
+    </select>
+
+    <select id="countExpiringSoon" resultType="int">
+        SELECT COUNT(*) FROM t_insurance
+        WHERE status = 1 AND end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+    </select>
+
+    <insert id="insert" parameterType="Insurance" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_insurance (car_id, insurance_type, company, policy_no, amount,
+                                 start_date, end_date, status, remind_days, remark)
+        VALUES (#{carId}, #{insuranceType}, #{company}, #{policyNo}, #{amount},
+                #{startDate}, #{endDate}, #{status}, #{remindDays}, #{remark})
+    </insert>
+
+    <update id="update" parameterType="Insurance">
+        UPDATE t_insurance
+        <set>
+            <if test="insuranceType != null">insurance_type = #{insuranceType},</if>
+            <if test="company       != null">company        = #{company},</if>
+            <if test="policyNo      != null">policy_no      = #{policyNo},</if>
+            <if test="amount        != null">amount         = #{amount},</if>
+            <if test="startDate     != null">start_date     = #{startDate},</if>
+            <if test="endDate       != null">end_date       = #{endDate},</if>
+            <if test="status        != null">status         = #{status},</if>
+            <if test="remindDays    != null">remind_days    = #{remindDays},</if>
+            <if test="remark        != null">remark         = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM t_insurance WHERE id = #{id}</delete>
+
+</mapper>

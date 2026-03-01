@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.carrental.mapper.CarMapper">
+
+    <resultMap id="BaseResultMap" type="Car">
+        <id     column="id"           property="id"/>
+        <result column="car_no"       property="carNo"/>
+        <result column="brand"        property="brand"/>
+        <result column="model"        property="model"/>
+        <result column="color"        property="color"/>
+        <result column="year"         property="year"/>
+        <result column="mileage"      property="mileage"/>
+        <result column="seats"        property="seats"/>
+        <result column="fuel_type"    property="fuelType"/>
+        <result column="transmission" property="transmission"/>
+        <result column="daily_price"  property="dailyPrice"/>
+        <result column="deposit"      property="deposit"/>
+        <result column="status"       property="status"/>
+        <result column="description"  property="description"/>
+        <result column="image_url"    property="imageUrl"/>
+        <result column="created_at"   property="createdAt"/>
+        <result column="updated_at"   property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, car_no, brand, model, color, year, mileage, seats,
+        fuel_type, transmission, daily_price, deposit, status,
+        description, image_url, created_at, updated_at
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM t_car WHERE id = #{id}
+    </select>
+
+    <select id="selectByCarNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM t_car WHERE car_no = #{carNo}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM t_car
+        <where>
+            <if test="brand  != null and brand  != ''">AND brand  LIKE CONCAT('%', #{brand},  '%')</if>
+            <if test="model  != null and model  != ''">AND model  LIKE CONCAT('%', #{model},  '%')</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectAvailable" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM t_car WHERE status = 1
+        ORDER BY daily_price ASC
+    </select>
+
+    <insert id="insert" parameterType="Car" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_car (car_no, brand, model, color, year, mileage, seats,
+                           fuel_type, transmission, daily_price, deposit, status, description, image_url)
+        VALUES (#{carNo}, #{brand}, #{model}, #{color}, #{year}, #{mileage}, #{seats},
+                #{fuelType}, #{transmission}, #{dailyPrice}, #{deposit}, #{status}, #{description}, #{imageUrl})
+    </insert>
+
+    <update id="update" parameterType="Car">
+        UPDATE t_car
+        <set>
+            <if test="brand        != null">brand        = #{brand},</if>
+            <if test="model        != null">model        = #{model},</if>
+            <if test="color        != null">color        = #{color},</if>
+            <if test="year         != null">year         = #{year},</if>
+            <if test="mileage      != null">mileage      = #{mileage},</if>
+            <if test="seats        != null">seats        = #{seats},</if>
+            <if test="fuelType     != null">fuel_type    = #{fuelType},</if>
+            <if test="transmission != null">transmission = #{transmission},</if>
+            <if test="dailyPrice   != null">daily_price  = #{dailyPrice},</if>
+            <if test="deposit      != null">deposit      = #{deposit},</if>
+            <if test="status       != null">status       = #{status},</if>
+            <if test="description  != null">description  = #{description},</if>
+            <if test="imageUrl     != null">image_url    = #{imageUrl},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE t_car SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM t_car WHERE id = #{id}
+    </delete>
+
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM t_car
+        <where>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+    </select>
+
+</mapper>

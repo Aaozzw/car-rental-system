@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.carrental.mapper.ViolationMapper">
+
+    <resultMap id="BaseResultMap" type="Violation">
+        <id     column="id"             property="id"/>
+        <result column="car_id"         property="carId"/>
+        <result column="order_id"       property="orderId"/>
+        <result column="user_id"        property="userId"/>
+        <result column="violation_date" property="violationDate"/>
+        <result column="location"       property="location"/>
+        <result column="description"    property="description"/>
+        <result column="fine_amount"    property="fineAmount"/>
+        <result column="deduct_points"  property="deductPoints"/>
+        <result column="pay_status"     property="payStatus"/>
+        <result column="remark"         property="remark"/>
+        <result column="created_at"     property="createdAt"/>
+        <result column="updated_at"     property="updatedAt"/>
+        <association property="car" javaType="Car">
+            <id     column="c_id"    property="id"/>
+            <result column="c_no"    property="carNo"/>
+            <result column="c_brand" property="brand"/>
+            <result column="c_model" property="model"/>
+        </association>
+        <association property="user" javaType="User">
+            <id     column="u_id"       property="id"/>
+            <result column="u_realname" property="realName"/>
+        </association>
+    </resultMap>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT v.*, c.id AS c_id, c.car_no AS c_no, c.brand AS c_brand, c.model AS c_model,
+               u.id AS u_id, u.real_name AS u_realname
+        FROM t_violation v
+        LEFT JOIN t_car  c ON v.car_id  = c.id
+        LEFT JOIN t_user u ON v.user_id = u.id
+        WHERE v.id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT v.*, c.id AS c_id, c.car_no AS c_no, c.brand AS c_brand, c.model AS c_model,
+               u.id AS u_id, u.real_name AS u_realname
+        FROM t_violation v
+        LEFT JOIN t_car  c ON v.car_id  = c.id
+        LEFT JOIN t_user u ON v.user_id = u.id
+        <where>
+            <if test="carId     != null">AND v.car_id     = #{carId}</if>
+            <if test="userId    != null">AND v.user_id    = #{userId}</if>
+            <if test="payStatus != null">AND v.pay_status = #{payStatus}</if>
+        </where>
+        ORDER BY v.violation_date DESC
+    </select>
+
+    <insert id="insert" parameterType="Violation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_violation (car_id, order_id, user_id, violation_date, location,
+                                 description, fine_amount, deduct_points, pay_status, remark)
+        VALUES (#{carId}, #{orderId}, #{userId}, #{violationDate}, #{location},
+                #{description}, #{fineAmount}, #{deductPoints}, #{payStatus}, #{remark})
+    </insert>
+
+    <update id="update" parameterType="Violation">
+        UPDATE t_violation
+        <set>
+            <if test="violationDate != null">violation_date = #{violationDate},</if>
+            <if test="location      != null">location       = #{location},</if>
+            <if test="description   != null">description    = #{description},</if>
+            <if test="fineAmount    != null">fine_amount    = #{fineAmount},</if>
+            <if test="deductPoints  != null">deduct_points  = #{deductPoints},</if>
+            <if test="payStatus     != null">pay_status     = #{payStatus},</if>
+            <if test="remark        != null">remark         = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updatePayStatus">
+        UPDATE t_violation SET pay_status = #{payStatus} WHERE id = #{id}
+    </update>
+
+</mapper>

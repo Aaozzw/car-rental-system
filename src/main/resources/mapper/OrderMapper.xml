@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.carrental.mapper.OrderMapper">
+
+    <resultMap id="BaseResultMap" type="Order">
+        <id     column="id"                 property="id"/>
+        <result column="order_no"           property="orderNo"/>
+        <result column="user_id"            property="userId"/>
+        <result column="car_id"             property="carId"/>
+        <result column="start_date"         property="startDate"/>
+        <result column="end_date"           property="endDate"/>
+        <result column="actual_return_date" property="actualReturnDate"/>
+        <result column="days"               property="days"/>
+        <result column="daily_price"        property="dailyPrice"/>
+        <result column="total_amount"       property="totalAmount"/>
+        <result column="deposit"            property="deposit"/>
+        <result column="pay_status"         property="payStatus"/>
+        <result column="order_status"       property="orderStatus"/>
+        <result column="remark"             property="remark"/>
+        <result column="created_at"         property="createdAt"/>
+        <result column="updated_at"         property="updatedAt"/>
+        <!-- 关联用户 -->
+        <association property="user" javaType="User">
+            <id     column="u_id"        property="id"/>
+            <result column="u_username"  property="username"/>
+            <result column="u_real_name" property="realName"/>
+            <result column="u_phone"     property="phone"/>
+        </association>
+        <!-- 关联车辆 -->
+        <association property="car" javaType="Car">
+            <id     column="c_id"    property="id"/>
+            <result column="c_no"    property="carNo"/>
+            <result column="c_brand" property="brand"/>
+            <result column="c_model" property="model"/>
+        </association>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        o.id, o.order_no, o.user_id, o.car_id,
+        o.start_date, o.end_date, o.actual_return_date, o.days,
+        o.daily_price, o.total_amount, o.deposit,
+        o.pay_status, o.order_status, o.remark,
+        o.created_at, o.updated_at,
+        u.id AS u_id, u.username AS u_username, u.real_name AS u_real_name, u.phone AS u_phone,
+        c.id AS c_id, c.car_no AS c_no, c.brand AS c_brand, c.model AS c_model
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM t_order o
+        LEFT JOIN t_user u ON o.user_id = u.id
+        LEFT JOIN t_car  c ON o.car_id  = c.id
+        WHERE o.id = #{id}
+    </select>
+
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM t_order o
+        LEFT JOIN t_user u ON o.user_id = u.id
+        LEFT JOIN t_car  c ON o.car_id  = c.id
+        WHERE o.order_no = #{orderNo}
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM t_order o
+        LEFT JOIN t_user u ON o.user_id = u.id
+        LEFT JOIN t_car  c ON o.car_id  = c.id
+        WHERE o.user_id = #{userId}
+        <if test="orderStatus != null">
+            AND o.order_status = #{orderStatus}
+        </if>
+        ORDER BY o.created_at DESC
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM t_order o
+        LEFT JOIN t_user u ON o.user_id = u.id
+        LEFT JOIN t_car  c ON o.car_id  = c.id
+        <where>
+            <if test="orderNo != null and orderNo != ''">
+                AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+            <if test="userId != null">AND o.user_id = #{userId}</if>
+            <if test="carId  != null">AND o.car_id  = #{carId}</if>
+            <if test="orderStatus != null">AND o.order_status = #{orderStatus}</if>
+            <if test="payStatus   != null">AND o.pay_status   = #{payStatus}</if>
+        </where>
+        ORDER BY o.created_at DESC
+    </select>
+
+    <insert id="insert" parameterType="Order" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_order (order_no, user_id, car_id, start_date, end_date, days,
+                             daily_price, total_amount, deposit, pay_status, order_status, remark)
+        VALUES (#{orderNo}, #{userId}, #{carId}, #{startDate}, #{endDate}, #{days},
+                #{dailyPrice}, #{totalAmount}, #{deposit}, #{payStatus}, #{orderStatus}, #{remark})
+    </insert>
+
+    <update id="update" parameterType="Order">
+        UPDATE t_order
+        <set>
+            <if test="endDate           != null">end_date            = #{endDate},</if>
+            <if test="actualReturnDate  != null">actual_return_date  = #{actualReturnDate},</if>
+            <if test="days              != null">days                = #{days},</if>
+            <if test="totalAmount       != null">total_amount        = #{totalAmount},</if>
+            <if test="payStatus         != null">pay_status          = #{payStatus},</if>
+            <if test="orderStatus       != null">order_status        = #{orderStatus},</if>
+            <if test="remark            != null">remark              = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateOrderStatus">
+        UPDATE t_order SET order_status = #{orderStatus} WHERE id = #{id}
+    </update>
+
+    <update id="updatePayStatus">
+        UPDATE t_order SET pay_status = #{payStatus} WHERE id = #{id}
+    </update>
+
+    <select id="sumTotalAmount" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(total_amount), 0) FROM t_order WHERE pay_status = 1
+    </select>
+
+    <select id="countByMonth" resultType="map">
+        SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, COUNT(*) AS count
+        FROM t_order
+        WHERE created_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+        ORDER BY month ASC
+    </select>
+
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM t_order
+        <where>
+            <if test="orderStatus != null">AND order_status = #{orderStatus}</if>
+        </where>
+    </select>
+
+</mapper>
